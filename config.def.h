@@ -17,6 +17,8 @@ static const char *colors[SchemeLast][2] = {
 static unsigned int lines      = 0;
 /* -R option; if nonzero, the menu resizes to fit the input and the matches */
 static int dynamicresize       = 0;
+/* -c option; if nonzero, the menu is centered on its monitor */
+static int center              = 0;
 
 /*
  * Characters not considered part of a word while deleting words

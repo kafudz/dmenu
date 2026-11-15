@@ -3,7 +3,7 @@
 dmenu \- dynamic menu
 .SH SYNOPSIS
 .B dmenu
-.RB [ \-AbCfiLPRv ]
+.RB [ \-AbCcfiLPRv ]
 .RB [ \-l
 .IR lines ]
 .RB [ \-m
@@ -72,7 +72,11 @@ as \fB;\fR, \fB$(...)\fR or \fB~\fR has no special meaning (use
 (default xterm).
 .TP
 .B \-b
-dmenu appears at the bottom of the screen.
+dmenu appears at the bottom of the screen. With
+.B \-R
+the menu keeps shrinking towards that edge; use
+.B \-c
+to center it instead.
 .TP
 .B \-f
 dmenu grabs the keyboard before reading stdin if not reading from a tty. This
@@ -92,6 +96,11 @@ from 0.
 dmenu closes, as if Escape had been pressed, when a mouse button is clicked
 anywhere outside of it. To make this possible dmenu grabs the pointer while it
 is open, so such a click does not reach the window underneath.
+.TP
+.B \-c
+centers the menu on its monitor. With
+.B \-R
+it also stays centered while it resizes.
 .TP
 .BI \-pp " padding"
 adds the given number of pixels to the height of the row that holds the prompt and
@@ -143,18 +152,39 @@ The menu never grows past its monitor, the width given with
 .B \-z
 or the number of lines given with
 .BR \-l .
+An axis without an explicit
+.B \-x
+or
+.B \-y
+offset stays centered, so
+.B \-R
+alone keeps the menu in the middle of the screen while it resizes.
+.B \-b
+still selects the bottom edge; use
+.B \-c
+to center both axes regardless.
 .TP
 .BI \-x " xoffset"
-dmenu is placed the given number of pixels from the left edge of its monitor.
+dmenu is placed the given distance from the left edge of its monitor. The
+value is in pixels, or a percentage of the monitor width when it ends in
+.BR % .
 .TP
 .BI \-y " yoffset"
-dmenu is placed the given number of pixels away from the top edge of its
-monitor, or from the bottom edge when
+dmenu is placed the given distance away from the top edge of its monitor, or
+from the bottom edge when
 .B \-b
-is used. This allows the menu to appear next to a bar instead of covering it.
+is used. The value is in pixels, or a percentage of the monitor height when it
+ends in
+.BR % .
+This allows the menu to appear next to a bar instead of covering it.
 .TP
 .BI \-z " width"
-dmenu is given the width in pixels, instead of the full width of its monitor.
+dmenu is given the width instead of the full width of its monitor. The value
+is in pixels, or a percentage of the monitor width when it ends in
+.BR % .
+With
+.B \-R
+this is the maximum width.
 .TP
 .BI \-p " prompt"
 defines the prompt to be displayed to the left of the input field.

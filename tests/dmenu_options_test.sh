@@ -44,6 +44,12 @@ version "-bw clamped above the maximum" -bw 1001 -bc red -v
 version "-op followed by -bw" -op 50 -bw 3 -bc red -v
 version "-ip and -pp followed by -v" -ip 4 -pp 5 -v
 version "-R followed by -z, -l and -v" -R -z 400 -l 5 -v
+version "-c followed by -v" -c -v
+version "percentage -x, -y and -z follow -v" -x 25% -y 10% -z 50% -v
+
+out=$("$dmenu" -x 10%% -v 2>&1)
+rc=$?
+check "malformed percentage is rejected" 1 "$rc"
 
 out=$("$dmenu" -bw -3 -v 2>&1)
 rc=$?

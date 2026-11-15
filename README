@@ -32,7 +32,7 @@ one you choose. See the man page (man dmenu) for the full details.
 
 Options
 -------
-    dmenu [-AbCfiLPRv] [-l lines] [-p prompt] [-fn font] [-m monitor]
+    dmenu [-AbCcfiLPRv] [-l lines] [-p prompt] [-fn font] [-m monitor]
           [-x xoffset] [-y yoffset] [-z width] [-bw borderwidth]
           [-bc color] [-lc color] [-op opacity] [-ip padding] [-pp padding]
           [-nb color] [-nf color] [-sb color] [-sf color]
@@ -56,7 +56,10 @@ Behaviour:
 
 Layout:
 
-  -b              Show dmenu at the bottom of the screen.
+  -b              Show dmenu at the bottom of the screen. With -R the menu
+                  keeps shrinking towards that edge; use -c to center instead.
+  -c              Center the menu on its monitor. With -R it stays centered
+                  while it resizes.
   -l lines        List items vertically, with the given number of lines.
   -L              Draw a thin line between the items of a vertical list.
   -pp padding     Add this many pixels to the height of the prompt and input
@@ -70,11 +73,18 @@ Layout:
   -R              Resize the menu while the input changes. The width follows
                   the prompt, the typed text and the widest match; a vertical
                   list (-l) shrinks to the number of matches. The menu never
-                  grows past the monitor, -z or -l.
-  -x xoffset      Distance in pixels from the left edge of the monitor.
-  -y yoffset      Distance in pixels from the top edge of the monitor (from the
-                  bottom edge with -b), e.g. to place dmenu next to a bar.
-  -z width        Width in pixels instead of the full monitor width.
+                  grows past the monitor, -z or -l. Any axis without -x or -y
+                  stays centered, so -R alone keeps the menu in the middle of
+                  the screen while it resizes. -b still selects the bottom
+                  edge; use -c to center both axes regardless.
+  -x xoffset      Distance from the left edge of the monitor, in pixels, or a
+                  percentage of the monitor width when it ends in %.
+  -y yoffset      Distance from the top edge of the monitor (from the bottom
+                  edge with -b), in pixels or as a percentage of the monitor
+                  height.
+  -z width        Width instead of the full monitor width, in pixels or as a
+                  percentage of the monitor width. With -R this is the maximum
+                  width.
   -bw borderwidth Draw a border of this width in pixels (included in -z).
   -op opacity     Window opacity in percent, 0 to 100 (default 100). Needs a
                   compositor that supports _NET_WM_WINDOW_OPACITY, such as

@@ -48,8 +48,8 @@ static int bh, ih, mw, mh; /* ih: height of one item of a vertical list */
 static int inputw = 0, promptw;
 static int lrpad; /* sum of left and right padding */
 static unsigned int listlines; /* rows a vertical list currently shows */
-static int mony, monh;         /* monitor position and height */
-static int winx, winy;         /* window position; only its size changes */
+static int monx, mony, monw, monh; /* monitor position and size */
+static int winx, winy;         /* window position, recalculated when it resizes */
 static int maxmw;              /* widest window allowed by the monitor and -z */
 static size_t cursor;
 static struct item *items = NULL;
@@ -58,7 +58,10 @@ static struct item *prev, *curr, *next, *sel;
 static int mon = -1, screen;
 static int ptrmon = 0;                 /* -P: use the monitor under the pointer */
 static int xoff = 0, yoff = 0;         /* -x, -y: offsets from the monitor edge */
+static int xoffpct = 0, yoffpct = 0;   /* whether -x, -y were given as percentages */
+static int xgiven = 0, ygiven = 0;     /* whether -x, -y were given at all */
 static unsigned int menuw = 0;         /* -z: menu width, 0 means full width */
+static int menuwpct = 0;               /* whether -z was given as a percentage */
 static unsigned int bw = 0;            /* -bw: border width in pixels */
 static const int scrollstep = 1;       /* items per mouse wheel notch in a vertical list */
 static unsigned int itempad = 0;       /* -ip: extra height per item of a vertical list */
@@ -96,6 +99,28 @@ parsenum(const char *s, const char *opt)
 	v = strtoul(s, &end, 10);
 	if (errno || end == s || *end || v > INT_MAX)
 		die("invalid argument for %s: '%s'", opt, s);
+	return (unsigned int)v;
+}
+
+/*
+ * Parse a position or size. A trailing '%' means a percentage of the monitor
+ * (of its width for -x/-z and of its height for -y); otherwise the value is
+ * in pixels. Invalid values are fatal, as with parsenum().
+ */
+static unsigned int
+parsevalue(const char *s, const char *opt, int *pct)
+{
+	char *end;
+	size_t len = strlen(s);
+	unsigned long v;
+	int ispct = len > 0 && s[len - 1] == '%';
+
+	errno = 0;
+	v = strtoul(s, &end, 10);
+	if (errno || end == s || v > INT_MAX
+	    || (ispct ? end != s + len - 1 : *end))
+		die("invalid argument for %s: '%s'", opt, s);
+	*pct = ispct;
 	return (unsigned int)v;
 }
 
@@ -363,6 +388,76 @@ grabkeyboard(void)
 		grabpointer();
 }
 
+/* Convert a position or size that may have been given as a percentage. */
+static int
+scaledvalue(int val, int pct, int total)
+{
+	int64_t v;
+
+	if (!pct)
+		return val;
+	v = (int64_t)total * val / 100;
+	return (int)MIN(v, (int64_t)INT_MAX);
+}
+
+/*
+ * -c always centers. -R centers an axis that was not positioned explicitly;
+ * -b still selects the bottom edge instead of a vertical center.
+ */
+static int
+centerx(void)
+{
+	return center || (dynamicresize && !xgiven);
+}
+
+static int
+centery(void)
+{
+	return center || (dynamicresize && !ygiven && topbar);
+}
+
+/* Place the window according to -c, -x, -y and -b. Called again on resize. */
+static void
+setposition(void)
+{
+	int x = scaledvalue(xoff, xoffpct, monw);
+	int y = scaledvalue(yoff, yoffpct, monh);
+
+	if (centerx()) {
+		winx = monx + MAX((monw - (mw + 2 * (int)bw)) / 2, 0);
+	} else {
+		winx = monx + MIN(x, MAX(monw - 1, 0));
+	}
+	if (centery()) {
+		winy = mony + MAX((monh - (mh + 2 * (int)bw)) / 2, 0);
+	} else {
+		int slack = MAX(monh - mh - 2 * (int)bw, 0);
+
+		winy = mony + (topbar ? MIN(y, slack) : slack - MIN(y, slack));
+	}
+}
+
+/*
+ * Widest window the monitor and -z allow. A centered window may use the whole
+ * monitor; otherwise the offset given with -x has to fit as well.
+ */
+static int
+maxwidth(void)
+{
+	int cap;
+
+	if (menuw > 0)
+		cap = menuwpct ? scaledvalue((int)menuw, 1, monw) : (int)menuw;
+	else
+		cap = monw;
+	if (!centerx()) {
+		int x = MIN(scaledvalue(xoff, xoffpct, monw), MAX(monw - 1, 0));
+
+		cap = MIN(cap, MAX(monw - x, 1));
+	}
+	return MAX(cap - 2 * (int)bw, 1);
+}
+
 /*
  * With -R the window follows the input: its width fits the prompt, the typed
  * text and the widest match, and a vertical list only shows as many rows as
@@ -376,7 +471,7 @@ resizemenu(void)
 	struct item *item;
 	uint64_t wantw;
 	unsigned int iw, itemw = 0, n = 0, pw, tw;
-	int newmh, newmw, slack;
+	int newmh, newmw;
 
 	if (!dynamicresize || maxmw <= 0)
 		return;
@@ -408,9 +503,7 @@ resizemenu(void)
 	if (newmw != mw || newmh != mh) {
 		mw = newmw;
 		mh = newmh;
-		/* keep a bottom bar attached to the bottom edge while it shrinks */
-		slack = MAX(monh - mh - 2 * (int)bw, 0);
-		winy = mony + (topbar ? MIN(yoff, slack) : slack - MIN(yoff, slack));
+		setposition();
 		if (win) {
 			XMoveResizeWindow(dpy, win, winx, winy, mw, mh);
 			drw_resize(drw, mw, mh);
@@ -1114,7 +1207,9 @@ setup(void)
 		availw = wa.width;
 		availh = wa.height;
 	}
+	monx = x_org;
 	mony = y_org;
+	monw = availw;
 	monh = availh;
 	fit_menu(availh);
 	/* fit_menu() may have turned a vertical list into a horizontal one; in
@@ -1122,18 +1217,9 @@ setup(void)
 	if (lines == 0)
 		ih = bh;
 	listlines = lines;
-	winx = x_org + MIN(xoff, MAX(availw - 1, 0));
-	maxmw = availw - (winx - x_org);
-	if (menuw > 0)
-		maxmw = MIN(maxmw, (int)menuw);
-	maxmw = MAX(maxmw - 2 * (int)bw, 1); /* the border is part of the width */
+	maxmw = maxwidth();
 	mw = maxmw;
-	/* keep the whole menu on screen even with a large offset or -b */
-	{
-		int slack = MAX(availh - mh - 2 * (int)bw, 0);
-
-		winy = y_org + (topbar ? MIN(yoff, slack) : slack - MIN(yoff, slack));
-	}
+	setposition();
 	promptw = (prompt && *prompt) ? TEXTW(prompt) - lrpad / 4 : 0;
 	promptw = MIN(MAX(promptw, 0), mw);
 	inputw = mw / 3; /* input width: ~33% of monitor width */
@@ -1185,7 +1271,7 @@ static void
 usage(void)
 {
 	fprintf(stderr,
-	    "usage: dmenu [-AbCfiLPRv] [-l lines] [-p prompt] [-fn font] [-m monitor]\n"
+	    "usage: dmenu [-AbCcfiLPRv] [-l lines] [-p prompt] [-fn font] [-m monitor]\n"
 	    "             [-x xoffset] [-y yoffset] [-z width] [-bw borderwidth]\n"
 	    "             [-bc color] [-lc color] [-op opacity] [-ip padding]\n"
 	    "             [-pp padding]\n"
@@ -1217,6 +1303,8 @@ main(int argc, char *argv[])
 			seplines = 1;
 		else if (!strcmp(argv[i], "-C"))   /* a click outside the menu closes it */
 			clickaway = 1;
+		else if (!strcmp(argv[i], "-c"))   /* center the menu on the monitor */
+			center = 1;
 		else if (!strcmp(argv[i], "-R"))   /* resize the menu while searching */
 			dynamicresize = 1;
 		else if (!strcmp(argv[i], "-i")) { /* case-insensitive item matching */
@@ -1229,12 +1317,14 @@ main(int argc, char *argv[])
 			lines = parsenum(argv[++i], "-l");
 		else if (!strcmp(argv[i], "-m"))   /* monitor index */
 			mon = (int)parsenum(argv[++i], "-m");
-		else if (!strcmp(argv[i], "-x"))   /* horizontal offset from the monitor edge */
-			xoff = (int)parsenum(argv[++i], "-x");
-		else if (!strcmp(argv[i], "-y"))   /* vertical offset from the top/bottom edge */
-			yoff = (int)parsenum(argv[++i], "-y");
-		else if (!strcmp(argv[i], "-z"))   /* menu width in pixels */
-			menuw = parsenum(argv[++i], "-z");
+		else if (!strcmp(argv[i], "-x")) { /* horizontal offset (pixels or %) */
+			xoff = (int)parsevalue(argv[++i], "-x", &xoffpct);
+			xgiven = 1;
+		} else if (!strcmp(argv[i], "-y")) { /* vertical offset (pixels or %) */
+			yoff = (int)parsevalue(argv[++i], "-y", &yoffpct);
+			ygiven = 1;
+		} else if (!strcmp(argv[i], "-z")) /* menu width (pixels or %) */
+			menuw = parsevalue(argv[++i], "-z", &menuwpct);
 		else if (!strcmp(argv[i], "-op")) { /* opacity in percent */
 			/* parse once: MIN() would evaluate the ++i expression twice */
 			opacity = parsenum(argv[++i], "-op");
