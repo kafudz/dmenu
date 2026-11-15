@@ -32,7 +32,7 @@ one you choose. See the man page (man dmenu) for the full details.
 
 Options
 -------
-    dmenu [-AbCifLPv] [-l lines] [-p prompt] [-fn font] [-m monitor]
+    dmenu [-AbCfiLPRv] [-l lines] [-p prompt] [-fn font] [-m monitor]
           [-x xoffset] [-y yoffset] [-z width] [-bw borderwidth]
           [-bc color] [-lc color] [-op opacity] [-ip padding] [-pp padding]
           [-nb color] [-nf color] [-sb color] [-sf color]
@@ -67,6 +67,10 @@ Layout:
   -m monitor      Show dmenu on this monitor (numbering starts at 0).
   -P              Show dmenu on the monitor under the mouse pointer instead of
                   the focused window's monitor. Ignored if -m is given.
+  -R              Resize the menu while the input changes. The width follows
+                  the prompt, the typed text and the widest match; a vertical
+                  list (-l) shrinks to the number of matches. The menu never
+                  grows past the monitor, -z or -l.
   -x xoffset      Distance in pixels from the left edge of the monitor.
   -y yoffset      Distance in pixels from the top edge of the monitor (from the
                   bottom edge with -b), e.g. to place dmenu next to a bar.

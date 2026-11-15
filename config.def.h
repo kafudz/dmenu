@@ -15,6 +15,8 @@ static const char *colors[SchemeLast][2] = {
 };
 /* -l option; if nonzero, dmenu uses vertical list with given number of lines */
 static unsigned int lines      = 0;
+/* -R option; if nonzero, the menu resizes to fit the input and the matches */
+static int dynamicresize       = 0;
 
 /*
  * Characters not considered part of a word while deleting words

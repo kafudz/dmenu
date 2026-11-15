@@ -47,6 +47,10 @@ static char *embed;
 static int bh, ih, mw, mh; /* ih: height of one item of a vertical list */
 static int inputw = 0, promptw;
 static int lrpad; /* sum of left and right padding */
+static unsigned int listlines; /* rows a vertical list currently shows */
+static int mony, monh;         /* monitor position and height */
+static int winx, winy;         /* window position; only its size changes */
+static int maxmw;              /* widest window allowed by the monitor and -z */
 static size_t cursor;
 static struct item *items = NULL;
 static struct item *matches, *matchend;
@@ -153,11 +157,11 @@ calcoffsets(void)
 	int i, n, step;
 
 	if (lines > 0) {
-		/* ih is positive; avoid the signed overflow of lines * ih */
-		if (lines > (unsigned int)INT_MAX / (unsigned int)ih)
+		/* ih is positive; avoid the signed overflow of listlines * ih */
+		if (listlines > (unsigned int)INT_MAX / (unsigned int)ih)
 			n = INT_MAX;
 		else
-			n = (int)(lines * (unsigned int)ih);
+			n = (int)(listlines * (unsigned int)ih);
 	} else {
 		n = mw - (promptw + inputw + TEXTW("<") + TEXTW(">"));
 		n = MAX(n, 1); /* always offer at least a pixel to the first item */
@@ -359,6 +363,62 @@ grabkeyboard(void)
 		grabpointer();
 }
 
+/*
+ * With -R the window follows the input: its width fits the prompt, the typed
+ * text and the widest match, and a vertical list only shows as many rows as
+ * there are matches. The maximum size is still bounded by the monitor and by
+ * -z / -l. Without -R this does nothing; the menu keeps the size calculated in
+ * setup().
+ */
+static void
+resizemenu(void)
+{
+	struct item *item;
+	uint64_t wantw;
+	unsigned int iw, itemw = 0, n = 0, pw, tw;
+	int newmh, newmw, slack;
+
+	if (!dynamicresize || maxmw <= 0)
+		return;
+
+	for (item = matches; item; item = item->right) {
+		n++;
+		itemw = MAX(itemw, (unsigned int)MAX(TEXTW(item->text), 0));
+	}
+	pw = (prompt && *prompt)
+	     ? (unsigned int)MAX(TEXTW(prompt) - lrpad / 4, 0) : 0;
+	tw = (unsigned int)MAX(TEXTW(text), 0);
+	/* keep room for the cursor even when nothing is typed */
+	iw = MAX(tw, (unsigned int)drw->fonts->h);
+
+	if (lines > 0) {
+		wantw = (uint64_t)pw + MAX(iw, itemw);
+		newmh = bh + (int)(MIN(lines, n) * (unsigned int)ih);
+		listlines = MIN(lines, n);
+	} else {
+		wantw = (uint64_t)pw + iw + itemw + TEXTW("<") + TEXTW(">");
+		newmh = bh;
+		listlines = 0;
+	}
+	newmw = (int)MIN(wantw, (uint64_t)maxmw);
+	newmw = MAX(newmw, 1);
+	promptw = MIN((int)pw, newmw);
+	inputw = MIN((int)iw, MAX(newmw - promptw, 1));
+
+	if (newmw != mw || newmh != mh) {
+		mw = newmw;
+		mh = newmh;
+		/* keep a bottom bar attached to the bottom edge while it shrinks */
+		slack = MAX(monh - mh - 2 * (int)bw, 0);
+		winy = mony + (topbar ? MIN(yoff, slack) : slack - MIN(yoff, slack));
+		if (win) {
+			XMoveResizeWindow(dpy, win, winx, winy, mw, mh);
+			drw_resize(drw, mw, mh);
+		}
+	}
+	calcoffsets();
+}
+
 static void
 match(void)
 {
@@ -411,6 +471,7 @@ match(void)
 	}
 	curr = sel = matches;
 	calcoffsets();
+	resizemenu();
 }
 
 /*
@@ -1053,21 +1114,25 @@ setup(void)
 		availw = wa.width;
 		availh = wa.height;
 	}
+	mony = y_org;
+	monh = availh;
 	fit_menu(availh);
 	/* fit_menu() may have turned a vertical list into a horizontal one; in
 	 * that case the items use the height of the input row again. */
 	if (lines == 0)
 		ih = bh;
-	x = x_org + MIN(xoff, MAX(availw - 1, 0));
-	mw = availw - (x - x_org);
+	listlines = lines;
+	winx = x_org + MIN(xoff, MAX(availw - 1, 0));
+	maxmw = availw - (winx - x_org);
 	if (menuw > 0)
-		mw = MIN(mw, (int)menuw);
-	mw = MAX(mw - 2 * (int)bw, 1); /* the border is part of the width */
+		maxmw = MIN(maxmw, (int)menuw);
+	maxmw = MAX(maxmw - 2 * (int)bw, 1); /* the border is part of the width */
+	mw = maxmw;
 	/* keep the whole menu on screen even with a large offset or -b */
 	{
 		int slack = MAX(availh - mh - 2 * (int)bw, 0);
 
-		y = y_org + (topbar ? MIN(yoff, slack) : slack - MIN(yoff, slack));
+		winy = y_org + (topbar ? MIN(yoff, slack) : slack - MIN(yoff, slack));
 	}
 	promptw = (prompt && *prompt) ? TEXTW(prompt) - lrpad / 4 : 0;
 	promptw = MIN(MAX(promptw, 0), mw);
@@ -1079,7 +1144,7 @@ setup(void)
 	swa.background_pixel = scheme[SchemeNorm][ColBg].pixel;
 	swa.border_pixel = linescheme[ColBg].pixel;
 	swa.event_mask = ExposureMask | KeyPressMask | ButtonPressMask | VisibilityChangeMask;
-	win = XCreateWindow(dpy, root, x, y, mw, mh, bw,
+	win = XCreateWindow(dpy, root, winx, winy, mw, mh, bw,
 	                    CopyFromParent, CopyFromParent, CopyFromParent,
 	                    CWOverrideRedirect | CWBackPixel | CWBorderPixel | CWEventMask, &swa);
 	XSetClassHint(dpy, win, &ch);
@@ -1103,7 +1168,7 @@ setup(void)
 
 	XMapRaised(dpy, win);
 	if (embed) {
-		XReparentWindow(dpy, win, parentwin, x, y);
+		XReparentWindow(dpy, win, parentwin, winx, winy);
 		XSelectInput(dpy, parentwin, FocusChangeMask | SubstructureNotifyMask);
 		if (XQueryTree(dpy, parentwin, &dw, &w, &dws, &du) && dws) {
 			for (i = 0; i < (int)du && dws[i] != win; ++i)
@@ -1120,7 +1185,7 @@ static void
 usage(void)
 {
 	fprintf(stderr,
-	    "usage: dmenu [-AbCifLPv] [-l lines] [-p prompt] [-fn font] [-m monitor]\n"
+	    "usage: dmenu [-AbCfiLPRv] [-l lines] [-p prompt] [-fn font] [-m monitor]\n"
 	    "             [-x xoffset] [-y yoffset] [-z width] [-bw borderwidth]\n"
 	    "             [-bc color] [-lc color] [-op opacity] [-ip padding]\n"
 	    "             [-pp padding]\n"
@@ -1152,6 +1217,8 @@ main(int argc, char *argv[])
 			seplines = 1;
 		else if (!strcmp(argv[i], "-C"))   /* a click outside the menu closes it */
 			clickaway = 1;
+		else if (!strcmp(argv[i], "-R"))   /* resize the menu while searching */
+			dynamicresize = 1;
 		else if (!strcmp(argv[i], "-i")) { /* case-insensitive item matching */
 			fstrncmp = strncasecmp;
 			fstrstr = cistrstr;

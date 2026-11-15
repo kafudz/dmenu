@@ -43,6 +43,7 @@ version "-bw followed by -v" -bw 3 -v
 version "-bw clamped above the maximum" -bw 1001 -bc red -v
 version "-op followed by -bw" -op 50 -bw 3 -bc red -v
 version "-ip and -pp followed by -v" -ip 4 -pp 5 -v
+version "-R followed by -z, -l and -v" -R -z 400 -l 5 -v
 
 out=$("$dmenu" -bw -3 -v 2>&1)
 rc=$?

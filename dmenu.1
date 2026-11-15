@@ -3,7 +3,7 @@
 dmenu \- dynamic menu
 .SH SYNOPSIS
 .B dmenu
-.RB [ \-AbCfiLPv ]
+.RB [ \-AbCfiLPRv ]
 .RB [ \-l
 .IR lines ]
 .RB [ \-m
@@ -133,6 +133,16 @@ dmenu is displayed on the monitor containing the mouse pointer, instead of the
 monitor of the focused window. Ignored if
 .B \-m
 is given.
+.TP
+.B \-R
+dmenu resizes itself while the input changes. The width follows the prompt, the
+typed text and the widest match; a vertical list (see
+.BR \-l )
+shrinks to the number of matches, so the menu only takes the space it needs.
+The menu never grows past its monitor, the width given with
+.B \-z
+or the number of lines given with
+.BR \-l .
 .TP
 .BI \-x " xoffset"
 dmenu is placed the given number of pixels from the left edge of its monitor.
