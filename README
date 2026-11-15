@@ -34,7 +34,7 @@ Options
 -------
     dmenu [-AbCcfiLPRv] [-l lines] [-p prompt] [-fn font] [-m monitor]
           [-x xoffset] [-y yoffset] [-z width] [-bw borderwidth]
-          [-bc color] [-lc color] [-op opacity] [-ip padding] [-pp padding]
+          [-bc color] [-lc color] [-ip padding] [-pp padding]
           [-nb color] [-nf color] [-sb color] [-sf color]
           [-ob color] [-of color] [-w windowid]
 
@@ -87,9 +87,6 @@ Layout:
   -z width        Width instead of the full monitor width, in pixels or as a
                   percentage of the monitor width.
   -bw borderwidth Draw a border of this width in pixels (included in -z).
-  -op opacity     Window opacity in percent, 0 to 100 (default 100). Needs a
-                  compositor that supports _NET_WM_WINDOW_OPACITY, such as
-                  picom.
 
 Text and colors (#RGB, #RRGGBB and X color names are accepted):
 

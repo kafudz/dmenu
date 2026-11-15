@@ -68,7 +68,6 @@ static unsigned int itempad = 0;       /* -ip: extra height per item of a vertic
 static unsigned int promptpad = 0;     /* -pp: extra height of the prompt and input row */
 static int clickaway = 0;              /* -C: a click outside the menu closes it */
 static int seplines = 0;               /* -L: draw lines between the items of a vertical list */
-static unsigned int opacity = 100;     /* -op: window opacity in percent (needs a compositor) */
 /* -lc, -bc: color of the lines between items and of the border. These live
  * here rather than in config.h so that an existing config.h keeps working.
  * A NULL border color means the background color of the selected item. */
@@ -1214,15 +1213,6 @@ setup(void)
 	                    CWOverrideRedirect | CWBackPixel | CWBorderPixel | CWEventMask, &swa);
 	XSetClassHint(dpy, win, &ch);
 
-	/* Opacity is handled by the compositor, which reads this property
-	 * (the same one used by e.g. picom and xcompmgr) when the window is
-	 * mapped. Without a compositor it has no effect. */
-	if (opacity < 100) {
-		unsigned long value = (unsigned long)(0xffffffffUL / 100 * opacity);
-		XChangeProperty(dpy, win, XInternAtom(dpy, "_NET_WM_WINDOW_OPACITY", False),
-		                XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&value, 1);
-	}
-
 	/* input methods */
 	if ((xim = XOpenIM(dpy, NULL, NULL, NULL)) == NULL)
 		die("XOpenIM failed: could not open input device");
@@ -1252,8 +1242,7 @@ usage(void)
 	fprintf(stderr,
 	    "usage: dmenu [-AbCcfiLPRv] [-l lines] [-p prompt] [-fn font] [-m monitor]\n"
 	    "             [-x xoffset] [-y yoffset] [-z width] [-bw borderwidth]\n"
-	    "             [-bc color] [-lc color] [-op opacity] [-ip padding]\n"
-	    "             [-pp padding]\n"
+	    "             [-bc color] [-lc color] [-ip padding] [-pp padding]\n"
 	    "             [-nb color] [-nf color] [-sb color] [-sf color]\n"
 	    "             [-ob color] [-of color] [-w windowid]\n");
 	exit(2);
@@ -1303,12 +1292,7 @@ main(int argc, char *argv[])
 			yoff = (int)parsevalue(argv[++i], "-y", &yoffpct);
 		else if (!strcmp(argv[i], "-z")) /* menu width (pixels or %) */
 			menuw = parsevalue(argv[++i], "-z", &menuwpct);
-		else if (!strcmp(argv[i], "-op")) { /* opacity in percent */
-			/* parse once: MIN() would evaluate the ++i expression twice */
-			opacity = parsenum(argv[++i], "-op");
-			if (opacity > 100)
-				opacity = 100;
-		} else if (!strcmp(argv[i], "-ip")) { /* extra height per item in pixels */
+		else if (!strcmp(argv[i], "-ip")) { /* extra height per item in pixels */
 			itempad = parsepad(argv[++i], "-ip");
 		} else if (!strcmp(argv[i], "-pp")) { /* extra height of the prompt row in pixels */
 			promptpad = parsepad(argv[++i], "-pp");
