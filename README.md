@@ -40,9 +40,9 @@ don't need to remember commands or click through menus.
 ## What it does
 
 - **Type to search.** Everything is keyboard-driven: no mouse needed.
-- **Grows and shrinks with you.** With `-R` the window resizes while you type,
-  fitting the prompt, your search text and the matches on screen. It stays
-  horizontally centered; add `-c` to keep it centered vertically as well.
+- **Grows and shrinks with you.** With `-R` a vertical list (`-l`) shows only
+  the matching rows, so the menu shrinks or grows while its width and position
+  stay fixed. Add `-c` if you want it centered while it resizes.
 - **Launch your apps.** It reads the application shortcuts installed on your
   system and lets you pick one by name.
 - **Works with any list.** You can also feed it any list of items (files,

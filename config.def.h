@@ -15,7 +15,7 @@ static const char *colors[SchemeLast][2] = {
 };
 /* -l option; if nonzero, dmenu uses vertical list with given number of lines */
 static unsigned int lines      = 0;
-/* -R option; if nonzero, the menu resizes to fit the input and the matches */
+/* -R option; if nonzero, a vertical list shows only the matching rows */
 static int dynamicresize       = 0;
 /* -c option; if nonzero, the menu is centered on its monitor */
 static int center              = 0;

@@ -460,49 +460,27 @@ maxwidth(void)
 }
 
 /*
- * With -R the window follows the input: its width fits the prompt, the typed
- * text and the widest match, and a vertical list only shows as many rows as
- * there are matches. The maximum size is still bounded by the monitor and by
- * -z / -l. Without -R this does nothing; the menu keeps the size calculated in
- * setup().
+ * With -R a vertical list shows only as many rows as there are matches, up to
+ * -l. The width, the horizontal position and the top/bottom edge never move,
+ * so only the bottom edge of the window grows and shrinks. Without -R this
+ * does nothing; the menu keeps the size calculated in setup().
  */
 static void
 resizemenu(void)
 {
 	struct item *item;
-	uint64_t wantw;
-	unsigned int iw, itemw = 0, n = 0, pw, tw;
-	int newmh, newmw;
+	unsigned int n;
+	int newmh;
 
-	if (!dynamicresize || maxmw <= 0)
+	if (!dynamicresize || lines == 0)
 		return;
 
-	for (item = matches; item; item = item->right) {
+	/* only the row count matters, so stop counting at the maximum */
+	for (n = 0, item = matches; item && n < lines; item = item->right)
 		n++;
-		itemw = MAX(itemw, (unsigned int)MAX(TEXTW(item->text), 0));
-	}
-	pw = (prompt && *prompt)
-	     ? (unsigned int)MAX(TEXTW(prompt) - lrpad / 4, 0) : 0;
-	tw = (unsigned int)MAX(TEXTW(text), 0);
-	/* keep room for the cursor even when nothing is typed */
-	iw = MAX(tw, (unsigned int)drw->fonts->h);
-
-	if (lines > 0) {
-		wantw = (uint64_t)pw + MAX(iw, itemw);
-		newmh = bh + (int)(MIN(lines, n) * (unsigned int)ih);
-		listlines = MIN(lines, n);
-	} else {
-		wantw = (uint64_t)pw + iw + itemw + TEXTW("<") + TEXTW(">");
-		newmh = bh;
-		listlines = 0;
-	}
-	newmw = (int)MIN(wantw, (uint64_t)maxmw);
-	newmw = MAX(newmw, 1);
-	promptw = MIN((int)pw, newmw);
-	inputw = MIN((int)iw, MAX(newmw - promptw, 1));
-
-	if (newmw != mw || newmh != mh) {
-		mw = newmw;
+	listlines = n;
+	newmh = bh + (int)(n * (unsigned int)ih);
+	if (newmh != mh) {
 		mh = newmh;
 		setposition();
 		if (win) {

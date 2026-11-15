@@ -144,23 +144,23 @@ monitor of the focused window. Ignored if
 is given.
 .TP
 .B \-R
-dmenu resizes itself while the input changes. The width follows the prompt, the
-typed text and the widest match; a vertical list (see
+dmenu resizes itself vertically while the input changes. A vertical list (see
 .BR \-l )
-shrinks to the number of matches, so the menu only takes the space it needs.
-The menu never grows past its monitor, the width given with
-.B \-z
-or the number of lines given with
-.BR \-l .
+shows only as many rows as there are matches, up to the given number of lines,
+so the menu only takes the space it needs. The width and horizontal position do
+not change. With a top bar the top edge stays fixed and only the bottom edge
+moves; with
+.B \-b
+the bottom edge stays fixed instead.
 The horizontal position stays centered unless
 .B \-x
-is given. The vertical position stays at the offset given with
+is given. The vertical position follows
 .B \-y
-(or at the bottom edge when
-.B \-b
-is used), without moving while the menu resizes. Use
+(or the bottom edge with
+.BR \-b ).
+Use
 .B \-c
-to keep both axes centered while resizing.
+to center both axes and keep them centered while resizing.
 .TP
 .BI \-x " xoffset"
 dmenu is placed the given distance from the left edge of its monitor. The
@@ -180,9 +180,6 @@ This allows the menu to appear next to a bar instead of covering it.
 dmenu is given the width instead of the full width of its monitor. The value
 is in pixels, or a percentage of the monitor width when it ends in
 .BR % .
-With
-.B \-R
-this is the maximum width.
 .TP
 .BI \-p " prompt"
 defines the prompt to be displayed to the left of the input field.
