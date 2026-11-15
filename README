@@ -73,10 +73,10 @@ Layout:
   -R              Resize the menu while the input changes. The width follows
                   the prompt, the typed text and the widest match; a vertical
                   list (-l) shrinks to the number of matches. The menu never
-                  grows past the monitor, -z or -l. Any axis without -x or -y
-                  stays centered, so -R alone keeps the menu in the middle of
-                  the screen while it resizes. -b still selects the bottom
-                  edge; use -c to center both axes regardless.
+                  grows past the monitor, -z or -l. The horizontal position
+                  stays centered unless -x is given; the vertical position
+                  stays at -y (or at the bottom edge with -b). Use -c to keep
+                  both axes centered while resizing.
   -x xoffset      Distance from the left edge of the monitor, in pixels, or a
                   percentage of the monitor width when it ends in %.
   -y yoffset      Distance from the top edge of the monitor (from the bottom

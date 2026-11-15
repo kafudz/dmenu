@@ -152,17 +152,15 @@ The menu never grows past its monitor, the width given with
 .B \-z
 or the number of lines given with
 .BR \-l .
-An axis without an explicit
+The horizontal position stays centered unless
 .B \-x
-or
+is given. The vertical position stays at the offset given with
 .B \-y
-offset stays centered, so
-.B \-R
-alone keeps the menu in the middle of the screen while it resizes.
+(or at the bottom edge when
 .B \-b
-still selects the bottom edge; use
+is used), without moving while the menu resizes. Use
 .B \-c
-to center both axes regardless.
+to keep both axes centered while resizing.
 .TP
 .BI \-x " xoffset"
 dmenu is placed the given distance from the left edge of its monitor. The

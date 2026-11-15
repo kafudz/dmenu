@@ -59,7 +59,7 @@ static int mon = -1, screen;
 static int ptrmon = 0;                 /* -P: use the monitor under the pointer */
 static int xoff = 0, yoff = 0;         /* -x, -y: offsets from the monitor edge */
 static int xoffpct = 0, yoffpct = 0;   /* whether -x, -y were given as percentages */
-static int xgiven = 0, ygiven = 0;     /* whether -x, -y were given at all */
+static int xgiven = 0;                 /* whether -x was given */
 static unsigned int menuw = 0;         /* -z: menu width, 0 means full width */
 static int menuwpct = 0;               /* whether -z was given as a percentage */
 static unsigned int bw = 0;            /* -bw: border width in pixels */
@@ -401,8 +401,9 @@ scaledvalue(int val, int pct, int total)
 }
 
 /*
- * -c always centers. -R centers an axis that was not positioned explicitly;
- * -b still selects the bottom edge instead of a vertical center.
+ * -R centers the horizontal position unless -x was given. The vertical
+ * position stays at -y (or the top/bottom edge) while the menu resizes;
+ * only an explicit -c keeps it centered vertically as well.
  */
 static int
 centerx(void)
@@ -413,7 +414,7 @@ centerx(void)
 static int
 centery(void)
 {
-	return center || (dynamicresize && !ygiven && topbar);
+	return center;
 }
 
 /* Place the window according to -c, -x, -y and -b. Called again on resize. */
@@ -1320,10 +1321,9 @@ main(int argc, char *argv[])
 		else if (!strcmp(argv[i], "-x")) { /* horizontal offset (pixels or %) */
 			xoff = (int)parsevalue(argv[++i], "-x", &xoffpct);
 			xgiven = 1;
-		} else if (!strcmp(argv[i], "-y")) { /* vertical offset (pixels or %) */
+		} else if (!strcmp(argv[i], "-y")) /* vertical offset (pixels or %) */
 			yoff = (int)parsevalue(argv[++i], "-y", &yoffpct);
-			ygiven = 1;
-		} else if (!strcmp(argv[i], "-z")) /* menu width (pixels or %) */
+		else if (!strcmp(argv[i], "-z")) /* menu width (pixels or %) */
 			menuw = parsevalue(argv[++i], "-z", &menuwpct);
 		else if (!strcmp(argv[i], "-op")) { /* opacity in percent */
 			/* parse once: MIN() would evaluate the ++i expression twice */

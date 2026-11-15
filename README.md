@@ -41,8 +41,8 @@ don't need to remember commands or click through menus.
 
 - **Type to search.** Everything is keyboard-driven: no mouse needed.
 - **Grows and shrinks with you.** With `-R` the window resizes while you type,
-  fitting the prompt, your search text and the matches on screen, and stays in
-  the middle of the screen.
+  fitting the prompt, your search text and the matches on screen. It stays
+  horizontally centered; add `-c` to keep it centered vertically as well.
 - **Launch your apps.** It reads the application shortcuts installed on your
   system and lets you pick one by name.
 - **Works with any list.** You can also feed it any list of items (files,
